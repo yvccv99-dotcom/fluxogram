@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluxogram</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><b>Fluxogram <span class="blue">★</span></b><span id="who"></span></header>
+<main id="auth" class="auth card">
+  <h2>Добро пожаловать в Fluxogram</h2>
+  <div class="tabs"><button class="selected" id="loginTab">Войти</button><button id="registerTab">Регистрация</button></div>
+  <input id="username" placeholder="Username">
+  <input id="displayName" placeholder="Имя для регистрации" hidden>
+  <input id="password" type="password" placeholder="Пароль (от 10 символов)">
+  <button class="primary" id="authButton">Войти</button><p id="authError" class="error"></p>
+</main>
+<div id="app" hidden>
+  <nav><button data-page="chats" class="selected">💬 Чаты</button><button data-page="profile">👤 Профиль</button><button data-page="settings">⚙ Настройки</button><button data-page="admin" id="adminNav" hidden>🛡 Админ</button></nav>
+  <section id="chats" class="page">
+    <h2>Чаты</h2><input id="search" placeholder="Поиск пользователей">
+    <div id="users"></div>
+    <div id="chatPanel" class="card" hidden><div class="chathead"><button id="back">←</button><b id="peerName"></b></div><div id="messages"></div><form id="sendForm"><input id="messageText" maxlength="2000" placeholder="Сообщение..."><button class="primary">➤</button></form></div>
+  </section>
+  <section id="profile" class="page" hidden><div class="card center"><div class="avatar">F</div><h2 id="profileName"></h2><p id="profileUsername"></p><p id="profileRole"></p><p class="muted">Синяя галочка означает верификацию внутри Fluxogram.</p></div></section>
+  <section id="settings" class="page" hidden><div class="card"><h2>Настройки</h2><p>Fluxogram — онлайн-чат с аккаунтами и сохранением переписки.</p><button id="logout" class="danger">Выйти</button></div></section>
+  <section id="admin" class="page" hidden><div class="card"><h2>Админ-панель</h2><p class="muted">Управление пользователями и командой модераторов.</p><div id="adminUsers"></div></div></section>
+</div>
+<script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
