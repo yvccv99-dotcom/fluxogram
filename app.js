@@ -1,232 +1,258 @@
+const SUPABASE_URL = "ВСТАВЬ_PROJECT_URL";
+const SUPABASE_KEY = "ВСТАВЬ_PUBLISHABLE_KEY";
 
-const SUPABASE_URL = "https://xpdnkdgmbtuqnitwsant.supabase.co";
-const SUPABASE_KEY = "sb_publishable_a8RGoJGPUsJMw3aatWRtYg_ZPi_n8mi";
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let me = null;
+let profile = null;
+let users = [];
+let peer = null;
+let subscription = null;
 
 const $ = id => document.getElementById(id);
-let me = null;
-let peer = null;
-let users = [];
-let channel = null;
-let mode = "login";
 
-$("loginTab").onclick = () => setMode("login");
-$("registerTab").onclick = () => setMode("register");
-
-function setMode(m) {
-  mode = m;
-  $("displayName").hidden = m !== "register";
-  $("username").placeholder = "Email";
-  $("authButton").textContent = m === "login" ? "Войти" : "Создать аккаунт";
-  $("loginTab").classList.toggle("selected", m === "login");
-  $("registerTab").classList.toggle("selected", m === "register");
-  $("authError").textContent = "";
+function showMessage(text) {
+  $("msg").textContent = text;
 }
 
-function showError(message) {
-  $("authError").textContent = message;
-}
-
-$("authButton").onclick = async () => {
-  showError("");
-  const email = $("username").value.trim();
-  const password = $("password").value;
-  const displayName = $("displayName").value.trim();
-
-  if (!email || !password) return showError("Введи email и пароль.");
-  if (mode === "register" && !displayName) return showError("Введи имя пользователя.");
-
-  $("authButton").disabled = true;
-
-  try {
-    if (mode === "register") {
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: { data: { username: displayName } }
-      });
-      if (error) throw error;
-
-      if (!data.session) {
-        showError("Проверь почту и подтверди регистрацию. Затем войди.");
-        return;
-      }
-      await start(data.user);
-    } else {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      await start(data.user);
-    }
-  } catch (e) {
-    showError(e.message);
-  } finally {
-    $("authButton").disabled = false;
-  }
-};
-
-async function start(user) {
+async function enter(user) {
   me = user;
 
-  const username = user.user_metadata?.username || user.email.split("@")[0];
+  let result = await db
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  const { error } = await sb.from("profiles").upsert({
-    id: user.id,
-    username
-  });
-  if (error) throw error;
+  profile = result.data;
 
-  $("auth").hidden = true;
-  $("app").hidden = false;
-  $("who").textContent = "@" + username;
-  $("profileName").textContent = username;
-  $("profileUsername").textContent = "@" + username;
-  $("profileRole").textContent = "Пользователь";
-  $("adminNav").hidden = true;
+  if (!profile) {
+    const username =
+      user.user_metadata.username ||
+      user.email.split("@")[0];
+
+    const created = await db
+      .from("profiles")
+      .insert({
+        id: user.id,
+        username
+      })
+      .select()
+      .single();
+
+    if (created.error) {
+      showMessage(created.error.message);
+      return;
+    }
+
+    profile = created.data;
+  }
+
+  $("auth").classList.add("hidden");
+  $("app").classList.remove("hidden");
 
   await loadUsers();
-  listenMessages();
 }
 
 async function loadUsers() {
-  const { data, error } = await sb
+  const result = await db
     .from("profiles")
     .select("id, username")
     .neq("id", me.id)
     .order("username");
 
-  if (error) throw error;
-
-  users = data || [];
-  renderUsers(users);
-}
-
-function renderUsers(list) {
-  $("users").innerHTML = list.map(u => `
-    <div class="person" data-id="${u.id}">
-      <div class="avatar">${escapeHTML(u.username[0] || "U")}</div>
-      <div><b>${escapeHTML(u.username)}</b>
-      <div class="muted">@${escapeHTML(u.username)}</div></div>
-    </div>
-  `).join("") || "<p class='muted'>Пока нет других пользователей.</p>";
-
-  document.querySelectorAll(".person").forEach(el => {
-    el.onclick = () => openPeer(el.dataset.id);
-  });
-}
-
-$("search").oninput = () => {
-  const q = $("search").value.toLowerCase();
-  renderUsers(users.filter(u => u.username.toLowerCase().includes(q)));
-};
-
-async function openPeer(id) {
-  peer = users.find(u => u.id === id);
-  if (!peer) return;
-
-  $("chatPanel").hidden = false;
-  $("peerName").textContent = peer.username;
-  $("messages").innerHTML = "";
-
-  const { data, error } = await sb.from("messages")
-    .select("*")
-    .or(
-      `and(user_id.eq.${me.id},recipient_id.eq.${peer.id}),and(user_id.eq.${peer.id},recipient_id.eq.${me.id})`
-    )
-    .order("created_at");
-
-  if (error) {
-    $("messages").textContent = error.message;
+  if (result.error) {
+    showMessage(result.error.message);
     return;
   }
 
-  (data || []).forEach(renderMessage);
-  $("chatPanel").scrollIntoView({ behavior: "smooth" });
+  users = result.data || [];
+  renderUsers();
 }
 
-function renderMessage(m) {
-  const el = document.createElement("div");
-  el.className = "bubble " + (m.user_id === me.id ? "mine" : "");
-  el.textContent = m.message;
-  $("messages").appendChild(el);
-  $("messages").scrollTop = $("messages").scrollHeight;
+function renderUsers() {
+  const query = $("search").value.toLowerCase();
+
+  $("list").innerHTML = users
+    .filter(user =>
+      user.username.toLowerCase().includes(query)
+    )
+    .map(user => `
+      <button class="person" data-id="${user.id}">
+        <span class="avatar">
+          ${user.username[0].toUpperCase()}
+        </span>
+        <span>
+          <b>${user.username}</b>
+          <br>
+          <small>Открыть чат</small>
+        </span>
+      </button>
+    `).join("");
+
+  document.querySelectorAll(".person").forEach(button => {
+    button.onclick = () => openChat(button.dataset.id);
+  });
 }
 
-$("sendForm").onsubmit = async e => {
-  e.preventDefault();
+$("search").oninput = renderUsers;
 
-  const message = $("messageText").value.trim();
-  if (!message || !peer) return;
+$("signup").onclick = async () => {
+  const email = $("email").value.trim();
+  const password = $("pass").value;
+  const username = $("uname").value.trim();
 
-  $("messageText").value = "";
+  if (!email || password.length < 6 || !username) {
+    showMessage("Заполни все поля. Пароль — минимум 6 символов.");
+    return;
+  }
 
-  const { error } = await sb.from("messages").insert({
-    user_id: me.id,
-    recipient_id: peer.id,
-    message
+  const result = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username }
+    }
   });
 
-  if (error) alert("Не удалось отправить: " + error.message);
+  showMessage(
+    result.error?.message ||
+    "Проверь почту для подтверждения регистрации."
+  );
 };
 
-function listenMessages() {
-  if (channel) sb.removeChannel(channel);
+$("login").onclick = async () => {
+  const result = await db.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("pass").value
+  });
 
-  channel = sb.channel("fluxogram-messages")
-    .on("postgres_changes", {
-      event: "INSERT",
-      schema: "public",
-      table: "messages"
-    }, payload => {
-      const m = payload.new;
-      if (
-        peer &&
-        ((m.user_id === me.id && m.recipient_id === peer.id) ||
-         (m.user_id === peer.id && m.recipient_id === me.id))
-      ) {
-        renderMessage(m);
+  showMessage(result.error?.message || "Вход выполнен.");
+};
+
+async function openChat(id) {
+  peer = users.find(user => user.id === id);
+
+  if (!peer) return;
+
+  $("app").classList.add("open");
+  $("title").textContent = peer.username;
+  $("status").textContent = "личный чат";
+  $("sendform").classList.remove("hidden");
+  $("back").classList.remove("hidden");
+
+  await loadMessages();
+
+  if (subscription) {
+    await db.removeChannel(subscription);
+  }
+
+  subscription = db
+    .channel("chat-" + [me.id, id].sort().join("-"))
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "messages"
+      },
+      event => {
+        const message = event.new;
+
+        if (
+          (message.user_id === me.id &&
+           message.recipient_id === id) ||
+          (message.user_id === id &&
+           message.recipient_id === me.id)
+        ) {
+          addMessage(message);
+        }
       }
-    })
+    )
     .subscribe();
 }
 
+async function loadMessages() {
+  const result = await db
+    .from("messages")
+    .select("*")
+    .or(
+      `and(user_id.eq.${me.id},recipient_id.eq.${peer.id}),` +
+      `and(user_id.eq.${peer.id},recipient_id.eq.${me.id})`
+    )
+    .order("created_at");
+
+  $("content").innerHTML = "";
+
+  if (result.error) {
+    $("content").textContent = result.error.message;
+    return;
+  }
+
+  (result.data || []).forEach(addMessage);
+}
+
+function addMessage(message) {
+  const bubble = document.createElement("div");
+
+  bubble.className =
+    "bubble " +
+    (message.user_id === me.id ? "mine" : "");
+
+  bubble.textContent = message.message;
+
+  $("content").appendChild(bubble);
+  $("content").scrollTop = $("content").scrollHeight;
+}
+
+$("sendform").onsubmit = async event => {
+  event.preventDefault();
+
+  const message = $("message").value.trim();
+
+  if (!message || !peer) return;
+
+  const result = await db
+    .from("messages")
+    .insert({
+      user_id: me.id,
+      recipient_id: peer.id,
+      message
+    });
+
+  if (result.error) {
+    alert(result.error.message);
+  } else {
+    $("message").value = "";
+  }
+};
+
 $("back").onclick = () => {
-  $("chatPanel").hidden = true;
+  $("app").classList.remove("open");
+  $("back").classList.add("hidden");
+  $("sendform").classList.add("hidden");
   peer = null;
 };
 
-document.querySelectorAll("nav button[data-page]").forEach(b => {
-  b.onclick = () => {
-    document.querySelectorAll(".page").forEach(p => p.hidden = true);
-    $(b.dataset.page).hidden = false;
-    document.querySelectorAll("nav button").forEach(x =>
-      x.classList.toggle("selected", x === b)
-    );
-  };
-});
-
-$("logout").onclick = async () => {
-  await sb.auth.signOut();
-  location.reload();
+$("new").onclick = () => {
+  alert(
+    users.length
+      ? "Выбери собеседника в списке."
+      : "Пока нет других пользователей."
+  );
 };
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
-  }[c]));
-}
+(async () => {
+  const result = await db.auth.getSession();
 
-async function boot() {
-  const { data } = await sb.auth.getSession();
-  if (data.session) {
-    try {
-      await start(data.session.user);
-    } catch (e) {
-      showError(e.message);
-    }
+  if (result.data.session) {
+    await enter(result.data.session.user);
   }
-}
 
-boot();
-    
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) enter(session.user);
+  });
+})();
