@@ -1,74 +1,40 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLUXOGRAM</title>
-<link rel="stylesheet" href="style.css">
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101722;color:white;font-family:Arial,sans-serif}
-header{padding:18px;background:#172536;font-size:22px;font-weight:bold}
-main{max-width:650px;margin:auto;padding:16px}
-.card{background:#1b2939;padding:18px;border-radius:15px;margin:12px 0}
-input,button{width:100%;padding:13px;margin:6px 0;border:0;border-radius:9px}
-input{background:#29394d;color:white}
-button{background:#2588ed;color:white;font-weight:bold}
-.hidden{display:none}
-.person{padding:13px;background:#25364a;border-radius:10px;margin:8px 0;cursor:pointer}
-#content{min-height:180px}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17212b"><title>Fluxogram</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>FLUXOGRAM <span style="color:#399aff">✓</span></header>
-<main>
-<section id="auth" class="card">
-<h2>Вход / Регистрация</h2>
-<input id="email" type="email" placeholder="Email">
-<input id="pass" type="password" placeholder="Пароль">
-<input id="uname" placeholder="Имя пользователя">
-<button id="signup">Регистрация</button>
-<button id="login">Войти</button>
-<p id="msg"></p>
-</section>
-
-<section id="app" class="hidden">
-<div class="card">
-<h3>Профиль</h3>
-<p id="who">Пользователь</p>
-<button id="logout">Выйти</button>
-</div>
-<div class="card">
-<h3>online — Чаты</h3>
-<input id="search" placeholder="Поиск пользователей">
-<div id="list"></div>
-</div>
-<div class="card">
-<button id="back">← Назад</button>
-<h3 id="title">Чат</h3>
-<p id="status">Онлайн</p>
-<div id="content"></div>
-<form id="sendform">
-<input id="message" placeholder="Сообщение">
-<button type="submit">Отправить</button>
-</form>
-</div>
-<div class="card">
-<h3>Магазин</h3>
-<p>⭐ Звёзды · 💎 Граммы · NFT</p>
-<p>Демо-раздел</p>
-</div>
-<div class="card">
-<h3>team — Админ-панель</h3>
-<p>Демо-раздел</p>
-</div>
-<div class="card">
-<h3>Настройки</h3>
-<p>FLUXOGRAM</p>
-</div>
-</section>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<div id="auth" class="auth"><section class="auth-card"><div class="logo">F</div><h1>Fluxogram <b>✓</b></h1><p>Войдите по номеру телефона</p><input id="email" type="tel" placeholder="+49 123 456789" autocomplete="tel"><div id="codeBox" class="hide"><input id="code" placeholder="Код из SMS" inputmode="numeric" autocomplete="one-time-code"></div><button id="authBtn">Продолжить</button><p id="authMsg" class="auth-msg"></p><small>Независимый мессенджер Fluxogram</small></section></div>
+<div id="app" class="app-shell hide">
+<aside class="sidebar">
+ <div class="side-top"><button class="menu-button" aria-label="Меню">☰</button><div class="search-wrap"><span>⌕</span><input id="search" placeholder="Поиск"></div></div>
+ <div class="brand-row"><div class="biglogo">F</div><div><b>Fluxogram <span class="verified">✓</span></b><small>облачный мессенджер</small></div></div>
+ <div class="side-label">СООБЩЕНИЯ</div><div id="users" class="user-list"><div class="empty-users">Пользователи появятся здесь</div></div>
+ <div class="side-bottom"><div class="profile-mini"><div class="avatar">F</div><div class="mini-info"><b id="who">Профиль</b><small>в сети</small></div><button data-page="profile" title="Профиль">⚙</button></div>
+ <nav class="main-nav">
+ <button data-page="chats" class="selected"><span>▣</span> Все чаты</button>
+ <button data-page="profile"><span>👤</span> Профиль</button>
+ <button data-page="team"><span>👥</span> Команда</button>
+ <button data-page="stats"><span>▥</span> Статистика</button>
+ <button data-page="functions"><span>✣</span> Функции</button>
+ <button data-page="nft"><span>💎</span> NFT-магазин</button>
+ <button data-page="settings"><span>⚙</span> Настройки</button>
+ <button id="logout"><span>⇥</span> Выйти</button>
+ </nav><div class="balance">⭐ 1 250 <span>·</span> 💎 250 <button id="topup">+</button></div></div>
+</aside>
+<main class="workspace"><header class="topbar"><h1 id="heading">Все чаты</h1><span id="onlineStatus">FLUXOGRAM</span></header>
+ <section id="page-chats" class="page chat-page">
+  <div class="chat-empty" id="chatEmpty"><div class="empty-mark">F</div><h2>Fluxogram</h2><p>Выберите чат, чтобы начать общение</p><small>Ваши сообщения синхронизируются между устройствами</small></div>
+  <div class="conversation hide" id="conversation"><header class="chat-header"><button class="back-button" id="backToUsers">‹</button><div class="avatar peer-avatar">●</div><div class="peer-info"><b id="chatTitle">Чат</b><small>был(а) недавно</small></div><div class="header-actions"><button title="Поиск">⌕</button><button title="Ещё">⋮</button></div></header><div id="messages" class="message-list"></div><form id="send" class="composer"><button type="button" class="attach" title="Прикрепить">＋</button><input id="message" placeholder="Сообщение…" autocomplete="off"><button type="submit" class="send-button" aria-label="Отправить">➤</button></form></div>
+ </section>
+ <section id="page-profile" class="page content-page hide"><article><h2>Профиль</h2><div class="profile-card"><div class="biglogo">F</div><h3 id="profileName">Fluxogram <span class="verified">✓</span></h3><p id="profileEmail"></p><p>Синяя галочка подтверждения профиля</p></div></article></section>
+ <section id="page-team" class="page content-page hide"><article><h2>Команда</h2><p>Пользователи Fluxogram</p><div id="teamUsers"></div></article></section>
+ <section id="page-stats" class="page content-page hide"><article><h2>Статистика</h2><p id="stats"></p></article></section>
+ <section id="page-functions" class="page content-page hide"><article><h2>Функции</h2><div class="feature-grid"><div class="feature"><b>ϟ Быстрые команды</b><small>Быстрый доступ к возможностям</small></div><div class="feature"><b>♛ Премиум</b><small>Дополнительные функции</small></div><div class="feature"><b>🎁 Подарки</b><small>Подарки для друзей</small></div><div class="feature"><b>★ Реакции</b><small>Эмоции в сообщениях</small></div><div class="feature"><b>▥ Статистика</b><small>Ваша активность</small></div><div class="feature"><b>✓ Безопасность</b><small>Настройки аккаунта</small></div></div></article></section>
+ <section id="page-nft" class="page content-page hide"><article><h2>NFT-магазин</h2><p>⭐ Звёзды · 💎 Граммы · NFT</p><p class="muted">Демонстрационная витрина — реальные покупки пока не подключены.</p></article></section>
+ <section id="page-settings" class="page content-page hide"><article><h2>Настройки</h2><p>Настройки аккаунта Fluxogram</p><button id="logout2" class="primary-button">Выйти из аккаунта</button></article></section>
+ <section id="page-admin" class="page content-page hide"><article><h2>Панель TEAM</h2><p id="adminText">Проверка прав…</p><p class="muted">Назначайте администраторов и снимайте права. Владелец защищён от изменения другими администраторами.</p><div id="adminUsers"></div></article></section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
+</body></html>
