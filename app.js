@@ -257,7 +257,6 @@ $("new").onclick = () => {
   });
 })();
 
-
 document.getElementById("login").addEventListener("click", async () => {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("pass").value;
