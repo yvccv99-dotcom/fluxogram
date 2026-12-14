@@ -256,3 +256,24 @@ $("new").onclick = () => {
     if (session?.user) enter(session.user);
   });
 })();
+document.getElementById("login").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("pass").value;
+  const msg = document.getElementById("msg");
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    msg.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("who").textContent =
+    data.user.email || "Пользователь";
+  msg.textContent = "";
+});
