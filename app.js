@@ -270,8 +270,7 @@ document.getElementById("login").addEventListener("click", async () => {
     msg.textContent = error.message;
     return;
   }
-
-  document.getElementById("auth").classList.add("hidden");
+document.getElementById("auth").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
   document.getElementById("who").textContent =
     data.user.email || "Пользователь";
